@@ -26,7 +26,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
-      harborUser: robot$kigawa-net
+      harborUser: robot$forgejo-ci
       dir: "./"
       dockerFile: "./Dockerfile"
       name: ${{ inputs.name || 'keruta-executor' }}
