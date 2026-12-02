@@ -145,9 +145,17 @@ open class CoderTemplateService(
             }
 
             // Logout first to clear any existing session
+            // 2026-12-02: `coder logout` は既定で "Are you sure you want to log out? (yes/no)"
+            // と対話確認するため、--yes を付けないと stdin 待ちで永久にハングする
+            // (実際に liveness probe で Pod が CrashLoop していた)。
             logger.info("Logging out of existing Coder session")
-            val logoutProcess = ProcessBuilder("coder", "logout").start()
-            logoutProcess.waitFor() // Don't fail if logout fails
+            val logoutProcess = ProcessBuilder("coder", "logout", "--yes")
+                .redirectErrorStream(true)
+                .start()
+            if (!logoutProcess.waitFor(30, TimeUnit.SECONDS)) {
+                logoutProcess.destroyForcibly()
+                logger.warn("coder logout did not finish in 30s; continuing")
+            }
 
             // Generate a new API token using CLI
             logger.info("Creating new API token via Coder CLI")
@@ -159,9 +167,15 @@ open class CoderTemplateService(
                 "24h",
                 "--scope",
                 "all",
+                "-n",
+                "keruta-executor-" + System.currentTimeMillis(),
             ).start()
 
-            val tokenExitCode = tokenCreateProcess.waitFor()
+            if (!tokenCreateProcess.waitFor(60, TimeUnit.SECONDS)) {
+                tokenCreateProcess.destroyForcibly()
+                throw RuntimeException("coder tokens create timed out")
+            }
+            val tokenExitCode = tokenCreateProcess.exitValue()
             if (tokenExitCode != 0) {
                 val errorOutput = tokenCreateProcess.errorStream.bufferedReader().readText()
                 throw RuntimeException("Failed to create new token via CLI: $errorOutput")
