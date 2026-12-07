@@ -15,13 +15,6 @@ on:
       repository:
         required: true
         type: string
-    secrets:
-      harborPass:
-        required: true
-      gitToken:
-        required: true
-
-
 jobs:
   release:
     runs-on: ubuntu-latest
