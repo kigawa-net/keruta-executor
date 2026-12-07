@@ -35,7 +35,7 @@ jobs:
         with:
           registry: harbor.kigawa.net
           username: ${{ env.harborUser }}
-          password: ${{ secrets.harborPass }}
+          password: ${{ secrets.HARBOR_PASS }}
 
       - name: Docker meta
         id: meta
@@ -65,7 +65,7 @@ jobs:
         with:
           repository: ${{ inputs.repository }}
           ref: main
-          token: ${{ secrets.gitToken }}
+          token: ${{ secrets.GIT_TOKEN }}
 
       - name: Update YAML File
         run: |
